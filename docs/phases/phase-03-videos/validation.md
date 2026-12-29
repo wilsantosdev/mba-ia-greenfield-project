@@ -4,9 +4,9 @@ name: phase-03-videos
 status: clean
 issue_count: 0
 sources_mtime:
-  docs/phases/phase-03-videos/context.md: "2026-12-29T14:36:36-03:00"
-  docs/phases/phase-03-videos/library-refs.md: "2026-12-29T14:36:36-03:00"
-  docs/decisions/technical-decisions-phase-03-videos.md: "2026-12-29T14:35:52-03:00"
+  docs/phases/phase-03-videos/context.md: "2026-12-29T19:04:44-03:00"
+  docs/phases/phase-03-videos/library-refs.md: "2026-12-29T19:04:44-03:00"
+  docs/decisions/technical-decisions-phase-03-videos.md: "2026-12-29T19:03:41-03:00"
 issues:
   - id: DG-1
     status: resolved

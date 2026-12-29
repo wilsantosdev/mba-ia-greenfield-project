@@ -23,6 +23,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.worker
+    restart: unless-stopped
     volumes:
       - .:/home/node/app
     depends_on:
@@ -77,7 +78,7 @@ services:
     volumes:
       - minio-data:/data
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      test: ["CMD-SHELL", "mc alias set local http://127.0.0.1:9000 minioadmin minioadmin >/dev/null 2>&1 && mc ready local"]
       interval: 5s
       timeout: 5s
       retries: 10

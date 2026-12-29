@@ -26,7 +26,7 @@ _Subprojects in scope:_
 **Options:**
 
 ### Option A: Redis + BullMQ (`@nestjs/bullmq` + `bullmq`)
-Uses Redis as the backing broker with BullMQ managing named queues, delayed retries with exponential backoff, `UnrecoverableError` for permanent failures, job states (`waiting`/`active`/`completed`/`failed`), and worker concurrency. Integrates natively with NestJS 11 via `@nestjs/bullmq@^12.1.0` (`BullModule.forRootAsync`, `BullModule.registerQueue`, `@Processor`, `WorkerHost`).
+Uses Redis as the backing broker with BullMQ managing named queues, delayed retries with exponential backoff, `UnrecoverableError` for permanent failures, job states (`waiting`/`active`/`completed`/`failed`), and worker concurrency. Integrates natively with NestJS 11 via `@nestjs/bullmq@^11.0.4` (`BullModule.forRootAsync`, `BullModule.registerQueue`, `@Processor`, `WorkerHost`).
 
 - **Pros:** First-class NestJS 11 integration (already anticipated in `testing-guide-nestjs-project`). Lightweight single container (`redis:7-alpine`) in Docker Compose. Built-in exponential backoff, `UnrecoverableError`, job inspection, and graceful shutdown. Redis also prepares the stack for future distributed rate limiting or caching.
 - **Cons:** In-memory primary storage (requires AOF/RDB persistence if strict durability across broker restarts is needed). Less flexible than AMQP for complex pub/sub topic routing across polyglot microservices.
@@ -43,11 +43,14 @@ Stores jobs in PostgreSQL tables using `SKIP LOCKED` polling.
 - **Pros:** Zero new infrastructure containers; transactional enqueueing alongside DB writes.
 - **Cons:** Does not fulfill the dedicated `Message Queue` container in `docs/diagrams/software-arch.mermaid` or the Compose infrastructure requirement. Adds polling load to the primary relational database.
 
-**Recommendation:** **Option A (Redis + BullMQ)** — Native NestJS 11 integration (`@nestjs/bullmq@^12.1.0`, `bullmq@^6.9.7`), built-in exponential backoff and `UnrecoverableError` semantics, lightweight Redis container in Compose, and full alignment with the existing testing guide and C4 architecture.
+**Recommendation:** **Option A (Redis + BullMQ)** — Native NestJS 11 integration (`@nestjs/bullmq@^11.0.4`, `bullmq@^5.70.0`), built-in exponential backoff and `UnrecoverableError` semantics, lightweight Redis container in Compose, and full alignment with the existing testing guide and C4 architecture.
 
 **Decision:** **A (Redis + BullMQ)**
 
-**Libraries:** `@nestjs/bullmq@^12.1.0`, `bullmq@^6.9.7`
+**Libraries:** `@nestjs/bullmq@^11.0.4`, `bullmq@^5.70.0`
+
+**Revisions:**
+- 2026-12-29 — Pinned `@nestjs/bullmq@^11.0.4` and `bullmq@^5.70.0` (replacing `^12.1.0` / `^6.9.7`). Rationale: `@nestjs/bullmq@12.x` ships ESM-only `dist/index.js` which conflicts with the project's CommonJS `ts-jest` configuration; the `^11.x` line is the official NestJS 11 CommonJS release.
 
 ---
 
