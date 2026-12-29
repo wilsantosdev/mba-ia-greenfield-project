@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 2/8 completed
+**SIs:** 3/8 completed
 
 ### SI-03.1 — Dependencies, Configuration Namespaces (`storage`, `queue`), and Docker Compose Infrastructure
 - **Status:** completed
@@ -17,9 +17,10 @@
   - Added enum type cleanup (`DROP TYPE IF EXISTS`) in `migrations.integration-spec.ts` `beforeAll` so the suite is idempotent after prior `migration:run`.
 
 ### SI-03.3 — `StorageModule` (S3/MinIO Adapter with Dual-Endpoint Presigning)
-- **Status:** pending
-- **Tests:** pending
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 7/7 passing (storage.module.spec: 1, storage.service.spec: 4, storage.service.integration-spec: 2 against real MinIO); `npx tsc --noEmit` and `eslint src/storage/` exit 0
+- **Observations:**
+  - Verified real multipart PUT, `ListParts`, `CompleteMultipartUpload`, HTTP `Range` (`206 Partial Content`), `Content-Disposition: attachment`, and `AbortMultipartUpload` against the running MinIO container.
 
 ### SI-03.4 — Domain Exceptions, Short-ID Utility, Channel Lookup, Optional Public Auth, and `VideosModule` Wiring
 - **Status:** pending
