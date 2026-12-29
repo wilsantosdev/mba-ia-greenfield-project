@@ -32,8 +32,13 @@ docker compose exec nestjs-api npm run start:dev
 ```
 
 Services:
-- `nestjs-api` — NestJS API, port `3000`
+- `nestjs-api` — NestJS API, port `3000` (with `ffmpeg`/`ffprobe` installed for integration/E2E tests)
+- `video-worker` — Standalone NestJS worker (`src/worker.ts` / `dist/worker.js`) consuming BullMQ `video-processing` jobs with `ffmpeg`/`ffprobe`
 - `db` — PostgreSQL 17, port `5432`, database `streamtube`, user/password `streamtube`
+- `mailpit` — Mailpit SMTP (`1025`) & Web UI (`8025`)
+- `redis` — Redis 7 (`redis:7-alpine`), port `6379` (BullMQ queue backend)
+- `minio` — MinIO S3-compatible object storage (`coollabsio/minio:latest`), API port `9000`, Web Console `9001`
+- `minio-init` — One-shot bucket initializer creating `streamtube-videos`
 
 All verification and teardown commands run on the **host machine**:
 
@@ -60,8 +65,10 @@ docker compose down
 
 ```bash
 npm run start:dev                        # Dev server with hot-reload
-npm run build                            # Compile to dist/
-npm run start:prod                       # Run compiled build
+npm run build                            # Compile to dist/ (main.js and worker.js)
+npm run start:prod                       # Run compiled API build
+npm run worker:dev                       # Run video worker in watch mode
+npm run worker:prod                      # Run compiled video worker (dist/worker.js)
 
 npm test                                 # Unit tests
 npm run test:watch                       # Unit tests in watch mode
@@ -146,8 +153,16 @@ Whenever possible, prefer storing only the bare address in `.env` and composing 
 
 NestJS with standard module structure. Source lives in `src/`, compiled output in `dist/`.
 
-- Each domain feature gets its own module (e.g., `UsersModule`, `VideosModule`) registered in `AppModule`
+- Each domain feature gets its own module (`AuthModule`, `UsersModule`, `ChannelsModule`, `MailModule`, `StorageModule`, `VideosModule`) registered in `AppModule`, plus `WorkerModule` (`src/worker.ts`) for background video processing
 - Controllers handle HTTP routing; Services hold business logic; both are scoped to their module
+
+### Videos, Storage & Worker (`src/videos/`, `src/storage/`, `src/worker/`)
+
+- **Storage (`src/storage/`):** `StorageService` configures dual `S3Client` instances (`STORAGE_ENDPOINT` internal + `STORAGE_PUBLIC_ENDPOINT` client signer) with `forcePathStyle: true` and `requestChecksumCalculation: 'WHEN_REQUIRED'`.
+- **Videos (`src/videos/`):** `Video` entity (`videos` table via `1780000000000-CreateVideos.ts`) linked to `channels` (`ON DELETE CASCADE`), `bigint` `file_size_bytes` (up to 10 GiB), unique 11-char `slug`, and `VideoStatus` (`draft` | `processing` | `ready` | `failed`).
+  - Upload orchestration (JWT): `POST /videos/uploads/initiate`, `POST /videos/:id/uploads/parts`, `GET /videos/:id/uploads/status`, `POST /videos/:id/uploads/complete`, `POST /videos/:id/uploads/abort`, `POST /videos/:id/reprocess`.
+  - Playback & download (`@Public()` for `ready`; owner JWT for non-`ready`): `GET /videos/:slug`, `GET /videos/:slug/stream` (presigned GET URL supporting HTTP `Range` / `206 Partial Content`), `GET /videos/:slug/download` (`Content-Disposition: attachment`), `GET /videos/:slug/thumbnail`.
+- **Worker (`src/worker/`, `src/worker.ts`):** `VideoProcessingProcessor` consumes BullMQ queue `video-processing` (`process-video` jobs), reads uploaded videos via internal presigned URLs with `FfmpegService` (`ffprobe` + `ffmpeg`), uploads `thumbnails/{channelId}/{videoId}/thumb.jpg`, and updates `videos` to `ready` or `failed`.
 
 ## Code Conventions
 
