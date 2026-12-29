@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 5/8 completed
+**SIs:** 6/8 completed
 
 ### SI-03.1 — Dependencies, Configuration Namespaces (`storage`, `queue`), and Docker Compose Infrastructure
 - **Status:** completed
@@ -34,9 +34,10 @@
 - **Observations:** none
 
 ### SI-03.6 — Video Worker (`src/worker.ts`, `FfmpegService`, `VideoProcessingProcessor`, `WorkerModule`)
-- **Status:** pending
-- **Tests:** pending
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 10/10 passing (`ffmpeg.service.spec`: 4, `video-processing.processor.spec`: 3, `worker.module.spec`: 1, `video-processing.processor.integration-spec`: 2 real Postgres+MinIO+FFmpeg); `npx tsc --noEmit` and `eslint src/worker/ src/worker.ts` exit 0
+- **Observations:**
+  - Integration test generates a real synthetic MP4 via `ffmpeg -f lavfi`, processes via presigned internal MinIO URL, validates duration/640x360/h264 metadata and JPEG magic bytes (`FF D8 FF`), and validates corrupt media transitions to `failed` with `processing_error`.
 
 ### SI-03.7 — Video Playback, Streaming (`Range` / `206`), Download, Thumbnail, and Reprocess Endpoints
 - **Status:** pending
