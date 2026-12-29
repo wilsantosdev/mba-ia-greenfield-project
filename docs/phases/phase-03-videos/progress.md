@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 1/8 completed
+**SIs:** 2/8 completed
 
 ### SI-03.1 — Dependencies, Configuration Namespaces (`storage`, `queue`), and Docker Compose Infrastructure
 - **Status:** completed
@@ -11,9 +11,10 @@
   - Added `ffmpeg` to both `Dockerfile.dev` and `Dockerfile.worker`.
 
 ### SI-03.2 — Video Entity and `CreateVideos` Migration
-- **Status:** pending
-- **Tests:** pending
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 6/6 integration passing (`migrations.integration-spec.ts`, `video.entity.integration-spec.ts`); `npx tsc --noEmit` exits 0
+- **Observations:**
+  - Added enum type cleanup (`DROP TYPE IF EXISTS`) in `migrations.integration-spec.ts` `beforeAll` so the suite is idempotent after prior `migration:run`.
 
 ### SI-03.3 — `StorageModule` (S3/MinIO Adapter with Dual-Endpoint Presigning)
 - **Status:** pending
