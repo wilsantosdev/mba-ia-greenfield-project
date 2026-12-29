@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 3/8 completed
+**SIs:** 4/8 completed
 
 ### SI-03.1 — Dependencies, Configuration Namespaces (`storage`, `queue`), and Docker Compose Infrastructure
 - **Status:** completed
@@ -23,9 +23,10 @@
   - Verified real multipart PUT, `ListParts`, `CompleteMultipartUpload`, HTTP `Range` (`206 Partial Content`), `Content-Disposition: attachment`, and `AbortMultipartUpload` against the running MinIO container.
 
 ### SI-03.4 — Domain Exceptions, Short-ID Utility, Channel Lookup, Optional Public Auth, and `VideosModule` Wiring
-- **Status:** pending
-- **Tests:** pending
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 21/21 passing (`short-id.util.spec`: 8, `jwt-auth.guard.spec`: 7, `channels.service.integration-spec`: 5, `videos.module.spec`: 1); `npx tsc --noEmit` exits 0
+- **Observations:**
+  - Pinned `@nestjs/bullmq@^11.0.4` + `bullmq@^5.70.0` (NestJS 11 CommonJS line) after discovering `@nestjs/bullmq@12.x` ships ESM-only `dist/index.js`, incompatible with CommonJS `ts-jest`. Updated `library-refs.md` accordingly.
 
 ### SI-03.5 — Multipart Upload Orchestration Endpoints (Initiate, Parts, Status, Complete, Abort)
 - **Status:** pending

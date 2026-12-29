@@ -1,11 +1,11 @@
 ---
 libs:
   "@nestjs/bullmq":
-    version: "^12.1.0"
+    version: "^11.0.4"
     context7_id: "/nestjs/bull"
     fetched_at: "2026-12-29T14:34:00-03:00"
   "bullmq":
-    version: "^6.9.7"
+    version: "^5.70.0"
     context7_id: "/taskforcesh/bullmq"
     fetched_at: "2026-12-29T14:34:00-03:00"
   "@aws-sdk/client-s3":
@@ -28,7 +28,7 @@ Cached Context7 excerpts for libraries decided in Phase 03. All APIs verified ag
 
 ## @nestjs/bullmq
 
-**Version line:** `^12.1.0` (peerDependencies: `@nestjs/core ^10 || ^11 || ^12`, `bullmq ^3 || ^4 || ^5 || ^6`).
+**Version line:** `^11.0.4` (NestJS 11 CommonJS-compatible line; v12 publishes ESM-only `dist/index.js` which conflicts with CommonJS `ts-jest`).
 **Decided in:** `phase-03-videos/TD-01`.
 **Context7 ID:** `/nestjs/bull`.
 
@@ -99,7 +99,7 @@ export class VideoProcessingProcessor extends WorkerHost {
 
 ## bullmq
 
-**Version line:** `^6.9.7`.
+**Version line:** `^5.70.0`.
 **Decided in:** `phase-03-videos/TD-01`, `phase-03-videos/TD-07`.
 **Context7 ID:** `/taskforcesh/bullmq`.
 
