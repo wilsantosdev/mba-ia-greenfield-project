@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 4/8 completed
+**SIs:** 5/8 completed
 
 ### SI-03.1 — Dependencies, Configuration Namespaces (`storage`, `queue`), and Docker Compose Infrastructure
 - **Status:** completed
@@ -29,8 +29,8 @@
   - Pinned `@nestjs/bullmq@^11.0.4` + `bullmq@^5.70.0` (NestJS 11 CommonJS line) after discovering `@nestjs/bullmq@12.x` ships ESM-only `dist/index.js`, incompatible with CommonJS `ts-jest`. Updated `library-refs.md` accordingly.
 
 ### SI-03.5 — Multipart Upload Orchestration Endpoints (Initiate, Parts, Status, Complete, Abort)
-- **Status:** pending
-- **Tests:** pending
+- **Status:** completed
+- **Tests:** 27/27 passing (`videos.service.spec`: 12 unit, `videos.service.integration-spec`: 2 real Postgres+MinIO+Redis, plus entity/util/module suites); `npx tsc --noEmit` and `eslint src/videos/` exit 0
 - **Observations:** none
 
 ### SI-03.6 — Video Worker (`src/worker.ts`, `FfmpegService`, `VideoProcessingProcessor`, `WorkerModule`)
