@@ -7,6 +7,7 @@ import {
   VideoAccessDeniedException,
   VideoFileTooLargeException,
   VideoNotFoundException,
+  VideoNotReadyException,
   VideoUnsupportedFormatException,
   VideoUploadIncompleteException,
   VideoUploadInvalidStateException,
@@ -303,6 +304,107 @@ describe('VideosService (unit)', () => {
         'upload-abc',
       );
       expect(videoRepo.delete).toHaveBeenCalledWith({ id: 'video-1' });
+    });
+  });
+
+  describe('findBySlug, stream, download, thumbnail, and reprocess', () => {
+    const readyVideo = {
+      id: 'video-1',
+      slug: 'readySlug12',
+      channel_id: 'channel-1',
+      title: 'Ready Clip',
+      status: VideoStatus.READY,
+      original_filename: 'ready.mp4',
+      mime_type: 'video/mp4',
+      file_size_bytes: '4096',
+      storage_key: 'videos/channel-1/video-1/source.mp4',
+      thumbnail_key: 'thumbnails/channel-1/video-1/thumb.jpg',
+      upload_id: null,
+      duration_seconds: 10.5,
+      width: 1280,
+      height: 720,
+      metadata: {
+        videoCodec: 'h264',
+        audioCodec: 'aac',
+        fps: 24,
+        bitrate: 1000000,
+        formatName: 'mp4',
+      },
+      processing_error: null,
+      created_at: new Date('2026-12-29T10:00:00.000Z'),
+      updated_at: new Date('2026-12-29T10:05:00.000Z'),
+    } as Video;
+
+    it('should allow anonymous callers to inspect, stream, download, and fetch thumbnail for ready videos', async () => {
+      videoRepo.findOne.mockResolvedValue(readyVideo);
+
+      const details = await service.findBySlug('readySlug12');
+      expect(details.slug).toBe('readySlug12');
+      expect(details.durationSeconds).toBe(10.5);
+
+      const stream = await service.getStreamUrl('readySlug12');
+      expect(stream.url).toContain('signed-get');
+
+      const download = await service.getDownloadUrl('readySlug12');
+      expect(download.filename).toBe('Ready-Clip.mp4');
+      expect(storageService.getPresignedGetUrl).toHaveBeenCalledWith(
+        readyVideo.storage_key,
+        expect.objectContaining({
+          responseContentDisposition: 'attachment; filename="Ready-Clip.mp4"',
+        }),
+      );
+
+      const thumb = await service.getThumbnailUrl('readySlug12');
+      expect(thumb.contentType).toBe('image/jpeg');
+    });
+
+    it('should hide non-ready videos from anonymous and non-owner callers with VideoNotFoundException', async () => {
+      videoRepo.findOne.mockResolvedValue({
+        ...readyVideo,
+        status: VideoStatus.DRAFT,
+      });
+
+      await expect(service.findBySlug('readySlug12')).rejects.toThrow(
+        VideoNotFoundException,
+      );
+
+      channelsService.findByUserId.mockResolvedValue({
+        id: 'other-channel',
+      } as Channel);
+      await expect(service.findBySlug('readySlug12', 'user-2')).rejects.toThrow(
+        VideoNotFoundException,
+      );
+    });
+
+    it('should allow owner to inspect draft metadata but reject stream with VideoNotReadyException', async () => {
+      videoRepo.findOne.mockResolvedValue({
+        ...readyVideo,
+        status: VideoStatus.PROCESSING,
+      });
+
+      const details = await service.findBySlug('readySlug12', 'user-1');
+      expect(details.status).toBe(VideoStatus.PROCESSING);
+
+      await expect(
+        service.getStreamUrl('readySlug12', 'user-1'),
+      ).rejects.toThrow(VideoNotReadyException);
+    });
+
+    it('should allow owner to reprocess a failed video and reject non-failed videos', async () => {
+      videoRepo.findOne.mockResolvedValue({
+        ...readyVideo,
+        status: VideoStatus.FAILED,
+        processing_error: 'Transient failure',
+      });
+
+      const res = await service.reprocessVideo('user-1', 'video-1');
+      expect(res.status).toBe(VideoStatus.PROCESSING);
+      expect(videoQueue.add).toHaveBeenCalledTimes(1);
+
+      videoRepo.findOne.mockResolvedValue(readyVideo);
+      await expect(service.reprocessVideo('user-1', 'video-1')).rejects.toThrow(
+        VideoUploadInvalidStateException,
+      );
     });
   });
 });

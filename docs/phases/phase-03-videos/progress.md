@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 6/8 completed
+**SIs:** 7/8 completed
 
 ### SI-03.1 — Dependencies, Configuration Namespaces (`storage`, `queue`), and Docker Compose Infrastructure
 - **Status:** completed
@@ -40,8 +40,8 @@
   - Integration test generates a real synthetic MP4 via `ffmpeg -f lavfi`, processes via presigned internal MinIO URL, validates duration/640x360/h264 metadata and JPEG magic bytes (`FF D8 FF`), and validates corrupt media transitions to `failed` with `processing_error`.
 
 ### SI-03.7 — Video Playback, Streaming (`Range` / `206`), Download, Thumbnail, and Reprocess Endpoints
-- **Status:** pending
-- **Tests:** pending
+- **Status:** completed
+- **Tests:** 16/16 unit (`videos.service.spec`) + 2/2 E2E (`test/videos.e2e-spec.ts` covering full upload → MinIO → Redis/BullMQ → FFmpeg → Range 206 stream → attachment download → JPEG thumbnail → 10GB limits → access control); `npx tsc --noEmit` and `eslint` exit 0
 - **Observations:** none
 
 ### SI-03.8 — OpenAPI Export, Full DoD Verification, and AI Documentation Sync (`GEMINI.md` + `CLAUDE.md`)

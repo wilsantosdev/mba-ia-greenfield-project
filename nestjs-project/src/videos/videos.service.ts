@@ -10,6 +10,7 @@ import {
   VideoAccessDeniedException,
   VideoFileTooLargeException,
   VideoNotFoundException,
+  VideoNotReadyException,
   VideoUnsupportedFormatException,
   VideoUploadIncompleteException,
   VideoUploadInvalidStateException,
@@ -24,6 +25,10 @@ import {
   RequestPartUrlsResponse,
   UploadCompleteResponse,
   UploadStatusResponse,
+  VideoDetailsResponse,
+  VideoDownloadResponse,
+  VideoStreamResponse,
+  VideoThumbnailResponse,
 } from './dto/video-responses.dto';
 import { VideoStatus } from './entities/video-status.enum';
 import { Video } from './entities/video.entity';
@@ -32,6 +37,7 @@ import {
   deriveTitleFromFilename,
   generateVideoSlug,
   resolveVideoExtension,
+  sanitizeDownloadFilename,
 } from './utils/short-id.util';
 import {
   ALLOWED_VIDEO_MIME_TYPES,
@@ -257,6 +263,156 @@ export class VideosService {
     }
 
     await this.videoRepository.delete({ id: video.id });
+  }
+
+  async findBySlug(
+    slug: string,
+    viewerUserId?: string,
+  ): Promise<VideoDetailsResponse> {
+    const video = await this.loadVisibleVideoBySlug(slug, viewerUserId);
+    return {
+      id: video.id,
+      slug: video.slug,
+      channelId: video.channel_id,
+      title: video.title,
+      status: video.status,
+      mimeType: video.mime_type,
+      fileSizeBytes: Number(video.file_size_bytes),
+      durationSeconds: video.duration_seconds,
+      width: video.width,
+      height: video.height,
+      metadata: video.metadata,
+      processingError: video.processing_error,
+      createdAt: video.created_at.toISOString(),
+      updatedAt: video.updated_at.toISOString(),
+    };
+  }
+
+  async getStreamUrl(
+    slug: string,
+    viewerUserId?: string,
+  ): Promise<VideoStreamResponse> {
+    const video = await this.loadVisibleVideoBySlug(slug, viewerUserId);
+    if (video.status !== VideoStatus.READY) {
+      throw new VideoNotReadyException();
+    }
+
+    const signed = await this.storageService.getPresignedGetUrl(
+      video.storage_key,
+    );
+
+    return {
+      url: signed.url,
+      expiresAt: signed.expiresAt,
+      contentType: video.mime_type,
+      fileSizeBytes: Number(video.file_size_bytes),
+    };
+  }
+
+  async getDownloadUrl(
+    slug: string,
+    viewerUserId?: string,
+  ): Promise<VideoDownloadResponse> {
+    const video = await this.loadVisibleVideoBySlug(slug, viewerUserId);
+    if (video.status !== VideoStatus.READY) {
+      throw new VideoNotReadyException();
+    }
+
+    const filename = sanitizeDownloadFilename(
+      video.title,
+      video.mime_type,
+      video.original_filename,
+    );
+    const signed = await this.storageService.getPresignedGetUrl(
+      video.storage_key,
+      {
+        responseContentDisposition: `attachment; filename="${filename}"`,
+      },
+    );
+
+    return {
+      url: signed.url,
+      expiresAt: signed.expiresAt,
+      filename,
+      contentType: video.mime_type,
+      fileSizeBytes: Number(video.file_size_bytes),
+    };
+  }
+
+  async getThumbnailUrl(
+    slug: string,
+    viewerUserId?: string,
+  ): Promise<VideoThumbnailResponse> {
+    const video = await this.loadVisibleVideoBySlug(slug, viewerUserId);
+    if (video.status !== VideoStatus.READY || !video.thumbnail_key) {
+      throw new VideoNotReadyException();
+    }
+
+    const signed = await this.storageService.getPresignedGetUrl(
+      video.thumbnail_key,
+    );
+
+    return {
+      url: signed.url,
+      expiresAt: signed.expiresAt,
+      contentType: 'image/jpeg',
+    };
+  }
+
+  async reprocessVideo(
+    userId: string,
+    videoId: string,
+  ): Promise<UploadCompleteResponse> {
+    const video = await this.loadOwnedVideo(userId, videoId);
+    if (video.status !== VideoStatus.FAILED) {
+      throw new VideoUploadInvalidStateException(
+        'Only failed videos can be reprocessed',
+      );
+    }
+
+    const head = await this.storageService.headObject(video.storage_key);
+    if (!head) {
+      throw new VideoUploadIncompleteException(
+        'Original video file is missing in storage and cannot be reprocessed',
+      );
+    }
+
+    video.status = VideoStatus.PROCESSING;
+    video.processing_error = null;
+    await this.videoRepository.save(video);
+
+    await this.enqueueProcessingJob(video);
+
+    return {
+      videoId: video.id,
+      slug: video.slug,
+      status: video.status,
+    };
+  }
+
+  private async loadVisibleVideoBySlug(
+    slug: string,
+    viewerUserId?: string,
+  ): Promise<Video> {
+    const video = await this.videoRepository.findOne({ where: { slug } });
+    if (!video) {
+      throw new VideoNotFoundException();
+    }
+
+    if (video.status === VideoStatus.READY) {
+      return video;
+    }
+
+    if (!viewerUserId) {
+      throw new VideoNotFoundException();
+    }
+
+    const channel = await this.channelsService.findByUserId(viewerUserId);
+    if (!channel || channel.id !== video.channel_id) {
+      throw new VideoNotFoundException();
+    }
+
+    return video;
   }
 
   protected async enqueueProcessingJob(video: Video): Promise<void> {
