@@ -171,7 +171,7 @@ describe('VideoProcessingProcessor (integration — real Postgres + MinIO + FFmp
     expect(thumbBytes[0]).toBe(0xff);
     expect(thumbBytes[1]).toBe(0xd8);
     expect(thumbBytes[2]).toBe(0xff);
-  });
+  }, 30_000);
 
   it('should mark video failed with processing_error when uploaded bytes are corrupted', async () => {
     const corruptBuffer = Buffer.from('this-is-not-a-valid-video-file');

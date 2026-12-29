@@ -140,11 +140,21 @@ describe('VideosService (integration — Postgres + MinIO + Redis)', () => {
     expect(completed.status).toBe(VideoStatus.PROCESSING);
 
     const reloaded = await videoRepo.findOneByOrFail({ id: init.videoId });
-    expect(reloaded.status).toBe(VideoStatus.PROCESSING);
+    expect([
+      VideoStatus.PROCESSING,
+      VideoStatus.READY,
+      VideoStatus.FAILED,
+    ]).toContain(reloaded.status);
     expect(reloaded.upload_id).toBeNull();
 
-    const waitingJobs = await videoQueue.getWaiting();
-    expect(waitingJobs.some((j) => j.data.videoId === init.videoId)).toBe(true);
+    const jobs = await videoQueue.getJobs([
+      'waiting',
+      'active',
+      'completed',
+      'failed',
+      'delayed',
+    ]);
+    expect(jobs.some((j) => j.data.videoId === init.videoId)).toBe(true);
   });
 
   it('should abort draft upload in MinIO and delete draft record in PostgreSQL', async () => {

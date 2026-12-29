@@ -82,7 +82,7 @@ export class Video {
   @UpdateDateColumn()
   updated_at: Date;
 
-  @ManyToOne(() => Channel, (channel) => channel.videos, {
+  @ManyToOne(() => Channel, {
     onDelete: 'CASCADE',
   })
   @JoinColumn({ name: 'channel_id' })

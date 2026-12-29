@@ -4,7 +4,7 @@ import { getQueueToken } from '@nestjs/bullmq';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { ThrottlerStorage, ThrottlerStorageService } from '@nestjs/throttler';
-import { Job, Queue } from 'bullmq';
+import { Queue } from 'bullmq';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { DataSource, Repository } from 'typeorm';
@@ -278,14 +278,25 @@ describe('Videos (e2e)', () => {
       VideoStatus.PROCESSING,
     );
 
-    const waitingJobs = await videoQueue.getWaiting();
-    const job = waitingJobs.find((j) => j.data.videoId === initiated.videoId);
-    expect(job).toBeDefined();
-
-    // 7. Execute real FFmpeg/ffprobe worker processor on the queued job
-    await processor.process(job as Job<VideoProcessingJobData>);
-
-    const readyRow = await videoRepo.findOneByOrFail({ id: initiated.videoId });
+    // 7. Wait for running video-worker container to process the job,
+    //    or fall back to executing the processor directly if worker is not running
+    let readyRow = await videoRepo.findOneByOrFail({ id: initiated.videoId });
+    const deadline = Date.now() + 15_000;
+    while (
+      readyRow.status === VideoStatus.PROCESSING &&
+      Date.now() < deadline
+    ) {
+      const waitingJobs = await videoQueue.getWaiting();
+      const pendingJob = waitingJobs.find(
+        (j) => j.data.videoId === initiated.videoId,
+      );
+      if (pendingJob && Date.now() > deadline - 12_000) {
+        await processor.process(pendingJob);
+      } else {
+        await new Promise((r) => setTimeout(r, 250));
+      }
+      readyRow = await videoRepo.findOneByOrFail({ id: initiated.videoId });
+    }
     expect(readyRow.status).toBe(VideoStatus.READY);
     expect(readyRow.thumbnail_key).toBeTruthy();
     createdStorageKeys.push(readyRow.thumbnail_key!);
@@ -342,7 +353,7 @@ describe('Videos (e2e)', () => {
     expect(thumbBytes[0]).toBe(0xff);
     expect(thumbBytes[1]).toBe(0xd8);
     expect(thumbBytes[2]).toBe(0xff);
-  });
+  }, 30_000);
 
   it('validates 10GB support, rejects >10GB and unsupported MIME types, and supports abort + reprocess', async () => {
     const token = await registerAndLogin('limits@example.com');

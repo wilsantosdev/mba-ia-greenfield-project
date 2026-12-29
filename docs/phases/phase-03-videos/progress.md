@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
-**Status:** in_progress
-**SIs:** 7/8 completed
+**Status:** completed
+**SIs:** 8/8 completed
 
 ### SI-03.1 — Dependencies, Configuration Namespaces (`storage`, `queue`), and Docker Compose Infrastructure
 - **Status:** completed
@@ -45,6 +45,9 @@
 - **Observations:** none
 
 ### SI-03.8 — OpenAPI Export, Full DoD Verification, and AI Documentation Sync (`GEMINI.md` + `CLAUDE.md`)
-- **Status:** pending
-- **Tests:** pending
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 35/35 unit+integration suites (200/200 tests) + 4/4 E2E suites (54/54 tests) passing; `npx tsc --noEmit` exits 0; `npm run lint` exits 0; `npm run build` produces `dist/main.js` and `dist/worker.js`
+- **Observations:**
+  - Verified live `video-worker` container consuming real BullMQ jobs from Redis, probing MP4 via MinIO presigned URL, generating JPEG thumbnail, and updating PostgreSQL.
+  - Added `--runInBand` to `test:e2e` script in `package.json` to match `GEMINI.md`/`CLAUDE.md` guidance and prevent cross-suite DB/CPU contention.
+  - Updated `GEMINI.md`, `CLAUDE.md`, `nestjs-project/GEMINI.md`, `nestjs-project/CLAUDE.md`, and `nestjs-project/openapi.json`.
