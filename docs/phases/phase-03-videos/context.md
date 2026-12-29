@@ -3,7 +3,7 @@ kind: phase
 name: phase-03-videos
 sources_mtime:
   docs/project-plan.md: "2026-12-29T13:56:55-03:00"
-  docs/decisions/technical-decisions-phase-03-videos.md: "2026-12-29T14:35:52-03:00"
+  docs/decisions/technical-decisions-phase-03-videos.md: "2026-12-29T19:03:41-03:00"
   docs/decisions/technical-decisions-phase-02-auth.md: "2026-12-29T13:56:55-03:00"
   docs/decisions/technical-decisions-phase-01-configuracao-base.md: "2026-12-29T13:56:55-03:00"
   docs/phases/phase-02-auth/phase-02-auth.md: "2026-12-29T13:56:55-03:00"
@@ -43,7 +43,7 @@ sources_mtime:
 
 | Ref | Source | Scope | Topic | Status | Decision | Libraries |
 |-----|--------|-------|-------|--------|----------|-----------|
-| phase-03-videos/TD-01 | technical-decisions-phase-03-videos.md | Backend | Message Queue Technology | decided | A (Redis + BullMQ) | @nestjs/bullmq@^12.1.0, bullmq@^6.9.7 |
+| phase-03-videos/TD-01 | technical-decisions-phase-03-videos.md | Backend | Message Queue Technology | decided | A (Redis + BullMQ) | @nestjs/bullmq@^11.0.4, bullmq@^5.70.0 |
 | phase-03-videos/TD-02 | technical-decisions-phase-03-videos.md | Cross-layer | Large Video Upload Strategy (Up to 10GB) & Draft Pre-Registration | decided | A (S3 Multipart Upload with Presigned URLs) | @aws-sdk/client-s3@^3.1198.0, @aws-sdk/s3-request-presigner@^3.1198.0 |
 | phase-03-videos/TD-03 | technical-decisions-phase-03-videos.md | Backend | Object Storage SDK, Key Layout, and Docker Dual-Endpoint Strategy | decided | A (AWS SDK v3 with Dual S3Client) | @aws-sdk/client-s3@^3.1198.0, @aws-sdk/s3-request-presigner@^3.1198.0 |
 | phase-03-videos/TD-04 | technical-decisions-phase-03-videos.md | Backend | Video Worker Architecture & FFmpeg/ffprobe Processing Strategy | decided | A (Standalone `src/worker.ts` + `video-worker` container + `execFile`) | — |
@@ -74,9 +74,9 @@ _Source files:_
 
 ### phase-03-videos/TD-01
 
-**Recommendation:** Option A (Redis + BullMQ) — Native NestJS 11 integration (`@nestjs/bullmq@^12.1.0`, `bullmq@^6.9.7`), built-in exponential backoff and `UnrecoverableError` semantics, lightweight Redis container in Compose, and full alignment with the existing testing guide and C4 architecture.
+**Recommendation:** Option A (Redis + BullMQ) — Native NestJS 11 integration (`@nestjs/bullmq@^11.0.4`, `bullmq@^5.70.0`), built-in exponential backoff and `UnrecoverableError` semantics, lightweight Redis container in Compose, and full alignment with the existing testing guide and C4 architecture.
 
-**Libraries:** `@nestjs/bullmq@^12.1.0`, `bullmq@^6.9.7`
+**Libraries:** `@nestjs/bullmq@^11.0.4`, `bullmq@^5.70.0`
 
 ### phase-03-videos/TD-02
 

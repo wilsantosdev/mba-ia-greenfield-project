@@ -3,9 +3,9 @@ kind: phase
 name: phase-03-videos
 sources_mtime:
   docs/project-plan.md: "2026-12-29T13:56:55-03:00"
-  docs/decisions/technical-decisions-phase-03-videos.md: "2026-12-29T14:35:52-03:00"
-  docs/phases/phase-03-videos/context.md: "2026-12-29T14:36:36-03:00"
-  docs/phases/phase-03-videos/library-refs.md: "2026-12-29T14:36:36-03:00"
+  docs/decisions/technical-decisions-phase-03-videos.md: "2026-12-29T19:03:41-03:00"
+  docs/phases/phase-03-videos/context.md: "2026-12-29T19:04:44-03:00"
+  docs/phases/phase-03-videos/library-refs.md: "2026-12-29T19:04:44-03:00"
 ---
 
 # Phase 03 — Upload e Processamento de Vídeos
@@ -24,7 +24,7 @@ Deliver the complete backend pipeline for uploading videos up to 10GB without bl
 
 **Technical actions:**
 
-- Install dependencies in `nestjs-project/`: `@aws-sdk/client-s3@^3.1198.0`, `@aws-sdk/s3-request-presigner@^3.1198.0`, `@nestjs/bullmq@^12.1.0`, `bullmq@^6.9.7` (per `phase-03-videos/TD-01`, `TD-02`, `TD-03`).
+- Install dependencies in `nestjs-project/`: `@aws-sdk/client-s3@^3.1198.0`, `@aws-sdk/s3-request-presigner@^3.1198.0`, `@nestjs/bullmq@^11.0.4`, `bullmq@^5.70.0` (per `phase-03-videos/TD-01`, `TD-02`, `TD-03`).
 - Create `src/config/storage.config.ts` — `registerAs('storage', ...)` reading `STORAGE_ENDPOINT`, `STORAGE_PUBLIC_ENDPOINT` (fallback to `STORAGE_ENDPOINT`), `STORAGE_REGION`, `STORAGE_BUCKET`, `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`, `STORAGE_FORCE_PATH_STYLE`, `STORAGE_PRESIGNED_UPLOAD_EXPIRATION_SECONDS`, `STORAGE_PRESIGNED_READ_EXPIRATION_SECONDS`.
 - Create `src/config/queue.config.ts` — `registerAs('queue', ...)` reading `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`, `VIDEO_QUEUE_CONCURRENCY`, `VIDEO_MAX_FILE_SIZE_BYTES` (default `10737418240` = 10 GiB).
 - Update `src/config/env.validation.ts` — add Joi validation for all new storage and queue env vars with safe Compose defaults (`STORAGE_ENDPOINT=http://minio:9000`, `REDIS_HOST=redis`). Update `nestjs-project/.env.example` and `.env`.
