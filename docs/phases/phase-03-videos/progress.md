@@ -1,12 +1,14 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 0/8 completed
+**SIs:** 1/8 completed
 
 ### SI-03.1 — Dependencies, Configuration Namespaces (`storage`, `queue`), and Docker Compose Infrastructure
-- **Status:** pending
-- **Tests:** pending
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 8/8 config integration + 52/52 baseline E2E passing; `npx tsc --noEmit` exits 0
+- **Observations:**
+  - Switched MinIO Compose images to `coollabsio/minio:latest` (multi-arch arm64+amd64 public image) since upstream `minio/minio` on Docker Hub / Quay now requires authentication.
+  - Added `ffmpeg` to both `Dockerfile.dev` and `Dockerfile.worker`.
 
 ### SI-03.2 — Video Entity and `CreateVideos` Migration
 - **Status:** pending
