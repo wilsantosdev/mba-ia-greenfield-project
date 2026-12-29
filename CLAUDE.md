@@ -10,9 +10,10 @@ More info in the project overview: [docs/project-plan.md](docs/project-plan.md)
 
 This is a monorepo with two main areas:
 
-- `nestjs-project/` — Backend API (NestJS 11, TypeScript, Express). Contains modules for users, channels, videos, comments, etc.
-- `docs/` — Project documentation, architecture diagrams, and planning.
-- `next-frontend/` (Next.js) — not yet initialized
+- `nestjs-project/` — Backend API (NestJS 11, TypeScript, Express) & Video Worker. Contains modules: `auth/`, `users/`, `channels/`, `mail/`, `storage/`, `videos/`, `worker/`, `swagger/`, `common/`, `config/`, `database/`.
+- `docs/` — Project documentation, architecture diagrams, technical decisions (`docs/decisions/`), and planning (`docs/phases/`, `docs/tasks/`).
+- `next-frontend/` — Frontend Next.js (Phases 01–02 implemented).
+- `.agents/` & `GEMINI.md` — Antigravity workspace port of `.claude/` and `CLAUDE.md`.
 
 ## Architecture (C4 Container Diagram)
 
@@ -20,11 +21,20 @@ See `docs/diagrams/software-arch.mermaid` for the full diagram. Key containers:
 
 - **Frontend** (Next.js) → calls API via REST, streams from Object Storage
 - **API** (Nest.js) → business rules, auth, reads/writes DB, uploads to storage, publishes jobs to queue, sends emails
-- **Video Worker** (FFmpeg) → consumes jobs from queue, processes videos, updates DB and storage
-- **Database** (PostgreSQL) → users, channels, videos, comments, likes
-- **Object Storage** (S3/MinIO) → video files and thumbnails
-- **Message Queue** (TBD) → video processing job queue
-- **Email Service** (SMTP) → account confirmation and password recovery
+- **Video Worker** (`video-worker` container, `src/worker.ts` + `src/worker/`, FFmpeg/ffprobe) → consumes jobs from BullMQ queue `video-processing`, probes metadata, generates JPEG thumbnails, updates DB and storage
+- **Database** (`db`, PostgreSQL 17) → `users`, `channels`, `refresh_tokens`, `verification_tokens`, `videos`
+- **Object Storage** (`minio`, S3-compatible MinIO + AWS SDK v3) → video files (`videos/{channelId}/{videoId}/source.{ext}`) and thumbnails (`thumbnails/{channelId}/{videoId}/thumb.jpg`)
+- **Message Queue** (`redis`, Redis 7 + BullMQ) → video processing job queue (`video-processing`)
+- **Email Service** (`mailpit`, SMTP) → account confirmation and password recovery
+
+## Phase 03 — Videos Module, Storage, Queue & Worker
+
+- **Storage (`src/storage/`):** `StorageModule` / `StorageService` wraps `@aws-sdk/client-s3` and `@aws-sdk/s3-request-presigner` with dual `S3Client` instances (`STORAGE_ENDPOINT` for internal container traffic and `STORAGE_PUBLIC_ENDPOINT` for client presigned URLs) and `requestChecksumCalculation: 'WHEN_REQUIRED'`.
+- **Upload & Playback (`src/videos/`):** `VideosModule` (`VideosController`, `VideosService`, `Video` entity, `VideoStatus` enum) implements S3 Multipart presigned uploads up to 10 GiB with automatic `draft` pre-registration, 11-character URL-safe unique `slug`, resumable part listing, presigned streaming URLs (HTTP Range `206 Partial Content`), presigned attachment downloads, thumbnails, and reprocessing.
+  - Upload endpoints (JWT required): `POST /videos/uploads/initiate`, `POST /videos/:id/uploads/parts`, `GET /videos/:id/uploads/status`, `POST /videos/:id/uploads/complete`, `POST /videos/:id/uploads/abort`, `POST /videos/:id/reprocess`.
+  - Playback endpoints (`@Public()` for `ready`; owner-only JWT for `draft`/`processing`/`failed`): `GET /videos/:slug`, `GET /videos/:slug/stream`, `GET /videos/:slug/download`, `GET /videos/:slug/thumbnail`.
+- **Status Lifecycle:** `draft` → `processing` → `ready` | `failed` (with `processing_error` persisted on permanent failure or exhausted retries).
+- **Video Worker (`src/worker.ts`, `src/worker/`):** Standalone NestJS application context (`WorkerModule`, `VideoProcessingProcessor`, `FfmpegService`) running in the dedicated `video-worker` container. Consumes `process-video` jobs from Redis/BullMQ (`attempts: 3`, exponential backoff, `UnrecoverableError` for corrupt media), reads videos via internal presigned GET URLs (no full-file RAM buffering), extracts duration/resolution/codecs via `ffprobe`, and uploads JPEG thumbnails generated via `ffmpeg`.
 
 ## Docker Networking
 
